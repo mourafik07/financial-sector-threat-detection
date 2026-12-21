@@ -42,6 +42,13 @@ The rules use Sentinel watchlists so they can be tuned without editing KQL. Samp
 
 FIN-09 uses a list of privileged group names inside the rule instead, because group changes are logged on domain controllers.
 
+## Dashboard
+
+A browser dashboard for FIN alerts: alerts by scenario, a regulatory reporting clock for critical incidents (CBUAE deadlines), and a table of monitoring evidence per PCI DSS requirement and Swift control. Load a JSON-lines alerts file or try it with synthetic demo data for a fictional bank.
+
+- Live demo: https://mourafik07.github.io/fin-dashboard/?demo
+- Source: [mourafik07.github.io/fin-dashboard](https://github.com/mourafik07/mourafik07.github.io/tree/main/fin-dashboard)
+
 ## Response playbook
 
 [playbooks/bec-payment-fraud.md](playbooks/bec-payment-fraud.md) covers what to do when FIN-01 or FIN-02 fires, including the payment recall step (time matters most here) and regulatory notification.
