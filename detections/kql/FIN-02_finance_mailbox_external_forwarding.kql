@@ -1,0 +1,19 @@
+// FIN-02  Finance mailbox forwarding to an external address
+// Scenario: after taking over a finance mailbox, the attacker forwards mail out to watch payment threads.
+// MITRE: T1114.003 Email Forwarding Rule
+// Severity: High | Schedule: every 1h, lookback 1h
+// Entities: Account -> UserId, IP -> ClientIP
+let Finance = _GetWatchlist("FinanceUsers") | project Upn = tolower(tostring(UserPrincipalName));
+let InternalDomains = dynamic(["contoso-lab.com"]);   // replace with your accepted domains
+OfficeActivity
+| where TimeGenerated > ago(1h)
+| where Operation in ("New-InboxRule", "Set-InboxRule", "Set-Mailbox", "UpdateInboxRules")
+| where tolower(UserId) in (Finance)
+| mv-expand Param = todynamic(Parameters)
+| extend PName = tostring(Param.Name), PValue = tostring(Param.Value)
+| where PName in ("ForwardTo", "ForwardAsAttachmentTo", "RedirectTo", "ForwardingSmtpAddress", "ForwardingAddress")
+| extend Target = trim_start(@"smtp:", tolower(PValue))
+| extend TargetDomain = tostring(split(Target, "@")[1])
+| where isnotempty(TargetDomain) and TargetDomain !in (InternalDomains)
+| extend ClientIP = tostring(split(ClientIP, ":")[0])
+| project TimeGenerated, UserId, Operation, PName, Target, TargetDomain, ClientIP
