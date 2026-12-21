@@ -1,0 +1,24 @@
+// FIN-04  Bulk download from finance or customer-data sites
+// Scenario: data theft before extortion, or an insider taking customer data.
+// MITRE: T1530 Data from Cloud Storage, T1213 Data from Information Repositories
+// PCI DSS v4.0.1: 10.2.1.1
+// Severity: Medium | Schedule: every 1h, lookback 1h (+14d baseline)
+// Entities: Account -> UserId, IP -> ClientIP
+let Sites = _GetWatchlist("SensitiveSites") | project Site = tolower(tostring(SiteUrl));
+let MinFiles = 100;
+let Downloads =
+    OfficeActivity
+    | where TimeGenerated > ago(14d)
+    | where Operation in ("FileDownloaded", "FileSyncDownloadedFull")
+    | where tolower(Site_Url) has_any (Sites);
+let Baseline =
+    Downloads
+    | where TimeGenerated < ago(1h)
+    | summarize DailyAvg = count() / 14.0 by UserId;
+Downloads
+| where TimeGenerated > ago(1h)
+| summarize Files = count(), SitesTouched = make_set(Site_Url, 10), IPs = make_set(ClientIP, 5) by UserId
+| join kind=leftouter Baseline on UserId
+| extend DailyAvg = coalesce(DailyAvg, 0.0)
+| where Files >= MinFiles and Files > 3 * DailyAvg
+| project UserId, Files, DailyAvg, SitesTouched, IPs
