@@ -1,0 +1,18 @@
+// FIN-08  In-scope host stopped sending logs
+// Scenario: failure of a critical security control (agent stopped, host isolated by an attacker, broken pipeline).
+// MITRE: T1562.006 Indicator Blocking
+// PCI DSS v4.0.1: 10.7.2 (required since 31 March 2025) | Swift CSCF v2026: 6.4
+// Severity: Medium | Schedule: every 15m, lookback 1d
+// Entities: Host -> Host
+let Silence = 30m;
+let Expected = union (_GetWatchlist("CdeHosts") | project Host = tolower(tostring(Hostname)), Zone = "CDE"),
+                     (_GetWatchlist("SwiftZoneHosts") | project Host = tolower(tostring(Hostname)), Zone = "Swift");
+let LastSeen =
+    Heartbeat
+    | where TimeGenerated > ago(1d)
+    | extend Host = tolower(tostring(split(Computer, ".")[0]))
+    | summarize LastHeartbeat = max(TimeGenerated) by Host;
+Expected
+| join kind=leftouter LastSeen on Host
+| where isnull(LastHeartbeat) or LastHeartbeat < ago(Silence)
+| project Host, Zone, LastHeartbeat, MinutesSilent = iff(isnull(LastHeartbeat), real(null), toreal(datetime_diff("minute", now(), LastHeartbeat)))
