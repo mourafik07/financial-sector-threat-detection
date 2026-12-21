@@ -1,0 +1,4 @@
+Hostname,Role
+swift-gw01,Swift Alliance Gateway (lab)
+swift-ops01,Operator PC (lab)
+swift-jump01,Jump server (lab)
