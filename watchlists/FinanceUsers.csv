@@ -1,0 +1,4 @@
+UserPrincipalName,Team,CanApprovePayments
+ap.clerk@contoso-lab.com,Accounts Payable,No
+treasury.lead@contoso-lab.com,Treasury,Yes
+cfo@contoso-lab.com,Finance Leadership,Yes
