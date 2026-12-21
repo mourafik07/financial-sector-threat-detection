@@ -1,0 +1,14 @@
+// FIN-09  User added to a privileged group that controls the CDE or Swift zone
+// Scenario: privilege escalation or persistence ahead of fraud.
+// MITRE: T1098 Account Manipulation
+// PCI DSS v4.0.1: 10.2.1.2, 10.2.1.5 | Swift CSCF v2026: 1.2, 5.1
+// Severity: High | Schedule: every 15m, lookback 15m
+// Entities: Account -> MemberName, Account -> SubjectUserName, Host -> Computer
+// Note: group changes are logged on domain controllers, so the rule scopes by group name, not host.
+let PrivilegedGroups = dynamic(["Domain Admins", "Enterprise Admins", "Administrators", "Schema Admins",
+    "Account Operators", "Backup Operators", "SWIFT-Admins", "SWIFT-Operators", "CDE-Admins"]);   // adjust to your environment
+SecurityEvent
+| where TimeGenerated > ago(15m)
+| where EventID in (4728, 4732, 4756)          // added to global / local / universal security group
+| where TargetUserName in~ (PrivilegedGroups)
+| project TimeGenerated, Computer, Group = TargetUserName, MemberName, MemberSid, SubjectUserName, SubjectDomainName
