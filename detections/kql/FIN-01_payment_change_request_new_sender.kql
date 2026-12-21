@@ -1,0 +1,26 @@
+// FIN-01  Payment or bank-detail change request from a new sender domain
+// Scenario: BEC / invoice fraud. An external sender the organisation has not emailed with in 30 days
+//           asks a finance user to change bank details or make an urgent payment.
+// MITRE: T1566 Phishing, T1656 Impersonation
+// Swift CSCF v2026: supports 2.9 Transaction Business Controls
+// Severity: Medium (High if delivered to more than one finance user)
+// Schedule: every 1h, lookback 1h (+30d history for sender baseline)
+// Entities: Account -> RecipientEmailAddress, MailMessage -> NetworkMessageId
+let Finance = _GetWatchlist("FinanceUsers") | project Upn = tolower(tostring(UserPrincipalName));
+let PaymentTerms = dynamic(["bank details", "bank account", "account details", "change of account", "new account",
+    "updated banking", "remittance", "wire transfer", "swift code", "iban", "urgent payment", "overdue invoice", "payment instructions"]);
+let KnownDomains =
+    EmailEvents
+    | where TimeGenerated between (ago(30d) .. ago(1h))
+    | where EmailDirection == "Inbound" and DeliveryAction == "Delivered"
+    | distinct SenderFromDomain;
+EmailEvents
+| where TimeGenerated > ago(1h)
+| where EmailDirection == "Inbound" and DeliveryAction == "Delivered"
+| where tolower(RecipientEmailAddress) in (Finance)
+| where Subject has_any (PaymentTerms)
+| where SenderFromDomain !in (KnownDomains)
+| summarize Recipients = make_set(RecipientEmailAddress, 20), Messages = make_set(NetworkMessageId, 20),
+            Subjects = make_set(Subject, 5), FirstSeen = min(TimeGenerated)
+            by SenderFromAddress, SenderFromDomain
+| extend Severity = iff(array_length(Recipients) > 1, "High", "Medium")
