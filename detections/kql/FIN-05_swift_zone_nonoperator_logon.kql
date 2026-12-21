@@ -1,0 +1,16 @@
+// FIN-05  Interactive logon to a Swift secure-zone host by a non-operator
+// Scenario: attacker moves into the Swift environment (the Bangladesh Bank 2016 pattern).
+// MITRE: T1078 Valid Accounts, T1021.001 Remote Desktop Protocol
+// Swift CSCF v2026: 1.1, 5.1, 6.4
+// Severity: High | Schedule: every 15m, lookback 15m
+// Entities: Host -> Computer, Account -> TargetUserName, IP -> IpAddress
+let SwiftHosts = _GetWatchlist("SwiftZoneHosts") | project H = tolower(tostring(Hostname));
+let Operators = _GetWatchlist("SwiftOperators") | project A = tolower(tostring(Account));
+SecurityEvent
+| where TimeGenerated > ago(15m)
+| where EventID == 4624 and LogonType in (2, 10, 11)      // interactive, RDP, cached interactive
+| extend Host = tolower(tostring(split(Computer, ".")[0]))
+| where Host in (SwiftHosts)
+| where not(TargetUserName endswith "$")
+| where tolower(TargetUserName) !in (Operators)
+| project TimeGenerated, Computer, TargetDomainName, TargetUserName, LogonType, IpAddress, WorkstationName
