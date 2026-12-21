@@ -1,0 +1,3 @@
+Hostname,Role
+cde-db01,Cardholder data database (lab)
+cde-app01,Payment application server (lab)
