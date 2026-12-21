@@ -1,0 +1,18 @@
+// FIN-06  Swift secure-zone host talking to the internet
+// Scenario: command and control or exfiltration from a host that should never reach the internet.
+// MITRE: T1071 Application Layer Protocol, T1041 Exfiltration Over C2 Channel
+// Swift CSCF v2026: 1.4 Restriction of Internet Access, 6.4, 6.5A
+// Severity: High | Schedule: every 15m, lookback 15m
+// Entities: Host -> DeviceName, IP -> RemoteIP, URL -> RemoteUrl
+let SwiftHosts = _GetWatchlist("SwiftZoneHosts") | project H = tolower(tostring(Hostname));
+let AllowedDestinations = dynamic([]);   // add approved destinations (e.g. Swift connectivity endpoints) after review
+DeviceNetworkEvents
+| where TimeGenerated > ago(15m)
+| extend Host = tolower(tostring(split(DeviceName, ".")[0]))
+| where Host in (SwiftHosts)
+| where RemoteIPType == "Public"
+| where ActionType in ("ConnectionSuccess", "ConnectionAttempt")
+| where RemoteIP !in (AllowedDestinations)
+| summarize Connections = count(), Ports = make_set(RemotePort, 10), Urls = make_set(RemoteUrl, 10),
+            Processes = make_set(InitiatingProcessFileName, 10), FirstSeen = min(TimeGenerated)
+            by DeviceName, RemoteIP
