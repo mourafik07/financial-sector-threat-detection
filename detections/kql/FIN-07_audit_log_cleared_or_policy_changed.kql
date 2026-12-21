@@ -1,0 +1,19 @@
+// FIN-07  Audit log cleared or audit policy changed on in-scope hosts
+// Scenario: attacker covering tracks on a cardholder-data or Swift host.
+// MITRE: T1070.001 Clear Windows Event Logs, T1562.002 Disable Windows Event Logging
+// PCI DSS v4.0.1: 10.2.1.6, 10.3.4 | Swift CSCF v2026: 6.4
+// Severity: High | Schedule: every 15m, lookback 15m
+// Entities: Host -> Computer, Account -> SubjectUserName
+let InScope = union (_GetWatchlist("CdeHosts") | project H = tolower(tostring(Hostname))),
+                    (_GetWatchlist("SwiftZoneHosts") | project H = tolower(tostring(Hostname)));
+union
+    (SecurityEvent
+     | where TimeGenerated > ago(15m)
+     | where EventID in (1102, 4719)            // security log cleared, audit policy changed
+     | project TimeGenerated, Computer, EventID, Activity, SubjectUserName, SubjectDomainName),
+    (Event
+     | where TimeGenerated > ago(15m)
+     | where EventLog == "System" and EventID == 104   // other event log cleared
+     | project TimeGenerated, Computer, EventID, Activity = RenderedDescription, SubjectUserName = UserName, SubjectDomainName = "")
+| extend Host = tolower(tostring(split(Computer, ".")[0]))
+| where Host in (InScope)
