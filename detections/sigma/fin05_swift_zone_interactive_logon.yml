@@ -1,0 +1,33 @@
+title: Interactive Logon to Swift Secure-Zone Host
+id: 9b2d4f6a-1c3e-4a5b-8d7f-0e1a2b3c4d01
+status: experimental
+description: Interactive or RDP logon to a host in the Swift secure zone. Pair with an allowlist of Swift operator accounts; any other account should be investigated.
+references:
+    - https://www.swift.com/myswift/customer-security-programme-csp
+author: Imad Mourafik
+date: 2026-12-21
+tags:
+    - attack.initial_access
+    - attack.t1078
+    - attack.lateral_movement
+    - attack.t1021.001
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4624
+        LogonType:
+            - 2
+            - 10
+            - 11
+        Computer|expand: '%swift_zone_hosts%'
+    filter_machine:
+        TargetUserName|endswith: '$'
+    filter_operators:
+        TargetUserName|expand: '%swift_operators%'
+    condition: selection and not 1 of filter_*
+falsepositives:
+    - New Swift operators not yet added to the allowlist
+    - Approved maintenance by administrators
+level: high
